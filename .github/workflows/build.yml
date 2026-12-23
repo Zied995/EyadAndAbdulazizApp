@@ -1,0 +1,35 @@
+name: Build iOS App
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build iOS App on GitHub macOS Runner
+    runs-on: macos-14
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Set up Xcode
+      run: sudo xcode-select -s /Applications/Xcode_15.4.app
+
+    - name: Build App
+      run: |
+        mkdir -p build
+        xcodebuild -sdk iphoneos -configuration Release CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO -derivedDataPath build/DerivedData
+        
+    - name: Create IPA Package
+      run: |
+        mkdir -p Payload
+        cp -r build/DerivedData/Build/Products/Release-iphoneos/*.app Payload/ 2>/dev/null || cp -r build/DerivedData/Build/Products/Release-iphoneos/EyadAndAbdulazizApp.app Payload/
+        zip -r EyadAndAbdulazizApp.ipa Payload
+
+    - name: Upload IPA Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: EyadAndAbdulazizApp-Unsigned-IPA
+        path: EyadAndAbdulazizApp.ipa
